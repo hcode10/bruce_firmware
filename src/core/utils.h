@@ -5,12 +5,16 @@
 void backToMenu();
 void addOptionToMainMenu();
 int getBattery() __attribute__((weak));
+// Battery voltage in millivolts. Weak default returns -1 (unknown); boards with a
+// fuel gauge / PMIC override it in their interface.cpp.
+int getBatteryVoltage() __attribute__((weak));
 void updateClockTimezone();
 #if !defined(HAS_RTC)
 void restorePersistedClock();
 #endif
 void updateTimeStr(struct tm timeInfo);
 void showDeviceInfo();
+void showBatteryInfo();
 String formatTimeDecimal(uint32_t totalMillis);
 String getOptionsJSON();
 void touchHeatMap(struct TouchPoint t);

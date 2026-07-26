@@ -20,7 +20,9 @@ static const uint8_t SCK = 18;
 #define SERIAL_TX 1
 #define BAD_RX SERIAL_RX
 #define BAD_TX SERIAL_TX
-#define GPS_SERIAL_TX SERIAL_TX
+// GPS read-only: GPS TX -> GPIO2 (SERIAL_RX, the ESP's UART RX / designated GPS
+// pin). TX = -1 so GPIO1 stays free and nothing is driven toward the GPS.
+#define GPS_SERIAL_TX -1
 #define GPS_SERIAL_RX SERIAL_RX
 #define USB_as_HID 1
 

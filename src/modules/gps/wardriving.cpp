@@ -13,6 +13,7 @@
 #include "core/wifi/wifi_common.h"
 #include "current_year.h"
 #include "modules/ble/ble_common.h"
+#include "driver/gpio.h"
 #include <cctype>
 
 #define MAX_WAIT 5000
@@ -76,7 +77,19 @@ void Wardriving::begin_wifi() {
 
 bool Wardriving::begin_gps() {
     releasePins();
-    pinMode(bruceConfigPins.gps_bus.rx, INPUT);
+
+    // Some pads default to a peripheral OUTPUT function that a plain
+    // pinMode(INPUT) does NOT release - e.g. GPIO43 = U0TXD. The IOMUX keeps the
+    // pad driven, so it can never read the GPS TX. Force it back to a floating
+    // GPIO input first: detach any routed output signal, then reset the IOMUX to
+    // the plain GPIO function. Only then does opening the UART RX on it work.
+    if (bruceConfigPins.gps_bus.rx != GPIO_NUM_NC) {
+        uint8_t gpsRx = (uint8_t)bruceConfigPins.gps_bus.rx;
+        pinMatrixOutDetach(gpsRx, false, false);
+        gpio_reset_pin((gpio_num_t)gpsRx);
+        pinMode(gpsRx, INPUT);
+    }
+
     GPSserial.begin(
         bruceConfigPins.gpsBaudrate, SERIAL_8N1, bruceConfigPins.gps_bus.rx, bruceConfigPins.gps_bus.tx
     );

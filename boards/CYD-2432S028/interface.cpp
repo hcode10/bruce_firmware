@@ -4,6 +4,12 @@
 #include <Arduino.h>
 #include <interface.h>
 
+#ifdef CYD_2432S028_S3
+// This board is an ESP32-S3-WROOM-1 modded onto a CYD. The LCD SCK/MISO land on
+// GPIO19/20 = the S3 native-USB pads, so free them from the USB-Serial-JTAG PHY.
+#include "hal/usb_serial_jtag_ll.h"
+#endif
+
 #if defined(HAS_CAPACITIVE_TOUCH)
 #if defined(TOUCH_GT911_I2C)
 #include "TouchDrvGT911.hpp"
@@ -39,6 +45,10 @@ CYD28_TouchR touch(CYD28_DISPLAY_HOR_RES_MAX, CYD28_DISPLAY_VER_RES_MAX);
 ***************************************************************************************/
 SPIClass touchSPI;
 void _setup_gpio() {
+#ifdef CYD_2432S028_S3
+    // must run before tft.init() so GPIO19/20 (LCD SCK/MISO) work as GPIO
+    usb_serial_jtag_ll_phy_enable_pad(false);
+#endif
 #ifndef HAS_CAPACITIVE_TOUCH // Capacitive Touchscreen uses I2C to communicate
     pinMode(XPT2046_CS, OUTPUT);
     digitalWrite(XPT2046_CS, HIGH);

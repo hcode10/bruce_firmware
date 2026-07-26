@@ -11,6 +11,7 @@
 #include "core/mykeyboard.h"
 #include "core/sd_functions.h"
 #include "current_year.h"
+#include "driver/gpio.h"
 
 #define MAX_WAIT 5000
 
@@ -40,7 +41,17 @@ void GPSTracker::setup() {
 
 bool GPSTracker::begin_gps() {
     releasePins();
-    pinMode(bruceConfigPins.gps_bus.rx, INPUT);
+
+    // Free the RX pad from any default peripheral OUTPUT function (e.g. GPIO43 =
+    // U0TXD) that a plain pinMode(INPUT) leaves attached, otherwise the pad stays
+    // driven and never reads the GPS. See Wardriving::begin_gps for details.
+    if (bruceConfigPins.gps_bus.rx != GPIO_NUM_NC) {
+        uint8_t gpsRx = (uint8_t)bruceConfigPins.gps_bus.rx;
+        pinMatrixOutDetach(gpsRx, false, false);
+        gpio_reset_pin((gpio_num_t)gpsRx);
+        pinMode(gpsRx, INPUT);
+    }
+
     GPSserial.begin(
         bruceConfigPins.gpsBaudrate, SERIAL_8N1, bruceConfigPins.gps_bus.rx, bruceConfigPins.gps_bus.tx
     );

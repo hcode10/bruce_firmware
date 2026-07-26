@@ -16,11 +16,14 @@ XPowersPPM PPM;
 
 void _setup_gpio() {
 
-    pinMode(UP_BTN, INPUT); // Sets the power btn as an INPUT
-    pinMode(SEL_BTN, INPUT);
-    pinMode(DW_BTN, INPUT);
-    pinMode(R_BTN, INPUT);
-    pinMode(L_BTN, INPUT);
+    // Buttons are active-low (BTN_ACT == LOW): enable the internal pull-ups so an
+    // idle pin reads HIGH instead of floating (a floating pin reads LOW and looks
+    // like a button stuck down, making the menu scroll on its own).
+    pinMode(UP_BTN, INPUT_PULLUP);
+    pinMode(SEL_BTN, INPUT_PULLUP);
+    pinMode(DW_BTN, INPUT_PULLUP);
+    pinMode(R_BTN, INPUT_PULLUP);
+    pinMode(L_BTN, INPUT_PULLUP);
 
     pinMode(CC1101_SS_PIN, OUTPUT);
     pinMode(NRF24_SS_PIN, OUTPUT);
@@ -55,6 +58,14 @@ void _setup_gpio() {
 bool isCharging() {
     // PPM.disableBatterPowerPath();
     return PPM.isCharging();
+}
+
+int getBatteryVoltage() {
+#ifdef XPOWERS_CHIP_BQ25896
+    return PPM.getBattVoltage(); // millivolts, read from the BQ25896 ADC
+#else
+    return -1;
+#endif
 }
 
 int getBattery() {

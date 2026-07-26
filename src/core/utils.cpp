@@ -242,6 +242,86 @@ void showDeviceInfo() {
     area.show();
 }
 
+// Weak default: boards without a way to read pack voltage report "unknown".
+int getBatteryVoltage() { return -1; }
+
+/*********************************************************************
+**  Function: showBatteryInfo
+**  Live battery screen: graphical gauge, charge %, charging state and,
+**  when the board exposes it, the pack voltage. Redraws only when a
+**  value changes; exits on OK/ESC.
+**********************************************************************/
+void showBatteryInfo() {
+    delay(200);
+    // Drop any key press left over from selecting this entry.
+    check(SelPress);
+    check(EscPress);
+    check(AnyKeyPress);
+
+    bool first = true;
+    int lastPct = -999;
+    bool lastChg = false;
+    int lastMv = -999;
+
+    while (!check(EscPress) && !check(SelPress)) {
+        int pct = getBattery();
+        bool charging = isCharging();
+        int mv = getBatteryVoltage();
+
+        if (first || pct != lastPct || charging != lastChg || mv != lastMv) {
+            drawMainBorderWithTitle("BATTERY");
+
+            // Gauge geometry, sized from the current screen so it fits any board.
+            int bw = tftWidth * 0.42;
+            int bh = tftHeight * 0.26;
+            int bx = (tftWidth - bw) / 2;
+            int by = tftHeight * 0.20;
+            int nubH = bh * 0.36;
+
+            uint16_t lvlColor = TFT_GREEN;
+            if (charging) lvlColor = TFT_GREEN;
+            else if (pct < 20) lvlColor = TFT_RED;
+            else if (pct < 50) lvlColor = TFT_ORANGE;
+
+            // Body + terminal nub
+            tft.drawRoundRect(bx, by, bw, bh, 4, bruceConfig.priColor);
+            tft.drawRoundRect(bx + 1, by + 1, bw - 2, bh - 2, 4, bruceConfig.priColor);
+            tft.fillRoundRect(bx + bw + 1, by + (bh - nubH) / 2, 5, nubH, 2, bruceConfig.priColor);
+
+            // Fill proportional to charge
+            int innerW = bw - 8;
+            int fillW = innerW * (pct < 0 ? 0 : pct > 100 ? 100 : pct) / 100;
+            tft.fillRect(bx + 4, by + 4, innerW, bh - 8, bruceConfig.bgColor);
+            if (fillW > 0) tft.fillRoundRect(bx + 4, by + 4, fillW, bh - 8, 2, lvlColor);
+
+            // Big percentage under the gauge
+            int y = by + bh + 10;
+            tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+            tft.setTextSize(FG);
+            tft.drawCentreString(String(pct) + "%", tftWidth / 2, y, 1);
+
+            // Status line
+            y += 8 * FG + 6;
+            tft.setTextSize(FM);
+            tft.drawCentreString(charging ? "Charging" : "Discharging", tftWidth / 2, y, 1);
+
+            // Voltage line, only when the board can report it
+            if (mv > 0) {
+                y += 8 * FM + 4;
+                char vbuf[28];
+                snprintf(vbuf, sizeof(vbuf), "%.3f V  (%d mV)", mv / 1000.0, mv);
+                tft.drawCentreString(String(vbuf), tftWidth / 2, y, 1);
+            }
+
+            lastPct = pct;
+            lastChg = charging;
+            lastMv = mv;
+            first = false;
+        }
+        delay(300);
+    }
+}
+
 #if defined(HAS_TOUCH)
 /*********************************************************************
 ** Function: touchHeatMap
